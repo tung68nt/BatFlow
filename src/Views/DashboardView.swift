@@ -219,10 +219,8 @@ struct OverviewPage: View {
 
     private var statusText: String {
         if !model.hasBattery { return "Không tìm thấy pin" }
+        if model.isCharging { return "Đang sạc pin" }
         if model.isExtConnected {
-            if AppleSmartCharge.shared.isPushToFullActive { return "Nguồn ngoài • Đang sạc đầy 100% (Ghi đè)" }
-            if model.isCharging { return "Đang sạc pin" }
-            if AppleSmartCharge.shared.isOBCEngaged { return "Nguồn ngoài • Tối ưu hóa sạc Apple" }
             if model.isFullyCharged || model.currentPct >= 100 { return "Nguồn ngoài • Pin đầy" }
             if let limit = care.nativeLimit, model.currentPct >= limit - 1 { return "Nguồn ngoài • Giữ ở giới hạn \(limit)%" }
             return "Nguồn ngoài • Tạm dừng sạc"
@@ -231,23 +229,16 @@ struct OverviewPage: View {
     }
 
     private var statusIcon: String {
-        if model.isExtConnected && (AppleSmartCharge.shared.isPushToFullActive || model.isCharging) { return "bolt.fill" }
-        return model.isExtConnected ? "pause.fill" : "battery.100"
+        model.isCharging ? "bolt.fill" : (model.isExtConnected ? "pause.fill" : "battery.100")
     }
 
     private var etaTitle: String {
-        if model.isExtConnected && (AppleSmartCharge.shared.isPushToFullActive || model.isCharging) { return "Dự kiến đầy" }
-        return model.isCharging ? "Dự kiến đầy" : (model.isExtConnected ? "Trạng thái" : "Dự kiến còn")
+        model.isCharging ? "Dự kiến đầy" : (model.isExtConnected ? "Trạng thái" : "Dự kiến còn")
     }
 
     private var etaValue: String {
-        if model.isExtConnected {
-            if AppleSmartCharge.shared.isPushToFullActive {
-                return model.timeToFullMinutes > 0 ? model.getEstimatedFullString() : "Đang nạp lên 100% (bỏ qua giới hạn)"
-            }
-            if model.isCharging { return model.getEstimatedFullString() }
-            return "Máy chạy bằng nguồn ngoài"
-        }
+        if model.isCharging { return model.getEstimatedFullString() }
+        if model.isExtConnected { return "Máy chạy bằng nguồn ngoài" }
         return model.getEstimatedEmptyString()
     }
 
@@ -270,50 +261,16 @@ struct OverviewPage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("\(model.currentPct)%")
                         .font(Font.system(size: 54, weight: .semibold, design: .rounded).monospacedDigit())
-                    HStack(spacing: 8) {
-                        HStack(spacing: 6) {
-                            Image(systemName: statusIcon)
-                                .font(.system(size: 10.5, weight: .semibold))
-                            Text(statusText)
-                                .font(.system(size: 12, weight: .medium))
-                        }
-                        .foregroundColor(accent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4.5)
-                        .background(Capsule().fill(accent.opacity(0.16)))
-
-                        if model.isExtConnected {
-                            if AppleSmartCharge.shared.isPushToFullActive {
-                                Button(action: { AppleSmartCharge.shared.restoreLimit() }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "arrow.uturn.backward")
-                                            .font(.system(size: 9.5, weight: .bold))
-                                        Text("Khôi phục \(AppleSmartCharge.shared.configuredLimit)%")
-                                            .font(.system(size: 11, weight: .semibold))
-                                    }
-                                    .foregroundColor(BatPalette.blue(colorScheme))
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(Capsule().fill(BatPalette.blue(colorScheme).opacity(0.14)))
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            } else if AppleSmartCharge.shared.isMCLSupported && AppleSmartCharge.shared.configuredLimit < 100 && (model.currentPct >= AppleSmartCharge.shared.configuredLimit - 1 || model.isHolding) {
-                                Button(action: { AppleSmartCharge.shared.pushChargeToFull() }) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "bolt.badge.checkmark")
-                                            .font(.system(size: 10, weight: .bold))
-                                        Text("Sạc đầy 100% ngay")
-                                            .font(.system(size: 11, weight: .semibold))
-                                    }
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(Capsule().fill(BatPalette.green(colorScheme)))
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            }
-                        }
+                    HStack(spacing: 6) {
+                        Image(systemName: statusIcon)
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text(statusText)
+                            .font(.system(size: 12, weight: .medium))
                     }
+                    .foregroundColor(accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule().fill(accent.opacity(0.16)))
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 3) {
@@ -346,8 +303,7 @@ struct OverviewPage: View {
                          sub: powerLog.sessionStart.map { "Từ \(DashboardFormat.clock.string(from: $0))" } ?? "Đang đọc nhật ký nguồn")
                 StatTile(label: "Tổng màn hình sáng hôm nay", value: DashboardFormat.hms(powerLog.liveScreenSeconds(now: now)), sub: "Tích lũy từ 00:00")
                 StatTile(label: "Máy đang tiêu thụ", value: DashboardFormat.watts(model.sysLoadW), unit: "W",
-                         sub: model.accessoryW > 0 ? String(format: "Đã trừ %.1f W cấp cho thiết bị ngoài", model.accessoryW)
-                                                   : String(format: "Pin %.2f V • %d mA", model.voltage, model.amperage))
+                         sub: String(format: "Pin %.2f V • %d mA", model.voltage, model.amperage))
                 awakeTile
                 StatTile(label: "Nhiệt độ pin", value: model.tempC > 0 ? String(format: "%.1f", model.tempC) : "—", unit: model.tempC > 0 ? "°C" : "",
                          sub: model.tempC <= 0 ? "Máy không công bố cảm biến" : (model.tempC >= 38 ? "Nóng, nên giảm tải" : (model.tempC >= 35 ? "Hơi ấm" : "Bình thường")),
@@ -380,7 +336,7 @@ struct OverviewPage: View {
 
     private var powerSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Phân bổ điện năng & nguồn sạc", caption: "Dòng nạp, công suất adapter, tải của máy và thiết bị ngoài")
+            SectionHeader(title: "Phân bổ điện năng & nguồn sạc", caption: "Dòng nạp, công suất adapter và tải của máy")
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     ZStack {
@@ -408,12 +364,7 @@ struct OverviewPage: View {
                     } else {
                         StatTile(label: "Trạng thái nguồn", value: "Dùng pin", sub: "Không có củ sạc kết nối", valueColor: BatPalette.orange(colorScheme))
                     }
-                    StatTile(label: "Máy đang tiêu thụ", value: DashboardFormat.watts(model.sysLoadW), unit: "W",
-                             sub: model.accessoryW > 0 ? "Không gồm thiết bị ngoài" : "Tải phần cứng hệ thống")
-                    if model.accessoryW > 0 {
-                        StatTile(label: "Cấp cho thiết bị ngoài", value: DashboardFormat.watts(model.accessoryW), unit: "W",
-                                 sub: accessoryDetail, valueColor: Color.purple)
-                    }
+                    StatTile(label: "Máy đang tiêu thụ", value: DashboardFormat.watts(model.sysLoadW), unit: "W", sub: "Tải phần cứng hệ thống")
                     StatTile(label: batteryFlowLabel, value: batteryFlowValue, unit: "W", sub: batteryFlowDetail, valueColor: batteryFlowColor)
                 }
 
@@ -451,14 +402,6 @@ struct OverviewPage: View {
         return model.chargerWatts > 0 ? "\(protocolName) • Adapter \(Int(model.chargerWatts.rounded())) W" : protocolName
     }
 
-    private var accessoryDetail: String {
-        let outs = model.portOutputs
-        if outs.count == 1, let o = outs.first {
-            return String(format: "USB-C %d • %.2f V • %.0f mA", o.portNumber, o.volts, o.amps * 1000)
-        }
-        return outs.map { String(format: "USB-C %d: %.1f W", $0.portNumber, $0.watts) }.joined(separator: " • ")
-    }
-
     private var batteryFlowLabel: String {
         model.netWatts > 0.3 ? "Dòng nạp vào pin" : (model.netWatts < -0.3 ? "Dòng xả từ pin" : "Dòng qua pin")
     }
@@ -480,22 +423,18 @@ struct OverviewPage: View {
     }
 
     private var weakChargerWarning: String? {
-        guard model.isExtConnected, model.chargerWatts > 0, model.netWatts < -1.0, model.totalLoadW > model.chargerWatts else { return nil }
+        guard model.isExtConnected, model.chargerWatts > 0, model.netWatts < -1.0, model.sysLoadW > model.chargerWatts else { return nil }
         return String(format: "Củ sạc %.0f W nhỏ hơn mức máy đang dùng (%.1f W), pin phải bù %.1f W. Hãy dùng củ sạc công suất lớn hơn hoặc giảm tải.",
-                      model.chargerWatts, model.totalLoadW, abs(model.netWatts))
+                      model.chargerWatts, model.sysLoadW, abs(model.netWatts))
     }
 
     private var flowMeter: some View {
-        let total = max(model.chargerWatts, model.totalLoadW + max(0, model.netWatts), 1)
+        let total = max(model.chargerWatts, model.sysLoadW + max(0, model.netWatts), 1)
         let sysShare = CGFloat(min(1, model.sysLoadW / total))
-        let accShare = CGFloat(min(1 - Double(sysShare), model.accessoryW / total))
-        let batShare = CGFloat(min(1 - Double(sysShare + accShare), max(0, model.netWatts) / total))
+        let batShare = CGFloat(min(1 - Double(sysShare), max(0, model.netWatts) / total))
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 14) {
                 legendDot(BatPalette.blue(colorScheme), String(format: "Máy dùng %.1f W", model.sysLoadW))
-                if model.accessoryW > 0 {
-                    legendDot(Color.purple, String(format: "Thiết bị ngoài %.1f W", model.accessoryW))
-                }
                 legendDot(BatPalette.green(colorScheme), String(format: "Nạp pin %.1f W", max(0, model.netWatts)))
                 legendDot(Color.primary.opacity(0.18), "Dư công suất")
                 Spacer()
@@ -503,9 +442,6 @@ struct OverviewPage: View {
             GeometryReader { geo in
                 HStack(spacing: 2) {
                     Capsule().fill(BatPalette.blue(colorScheme)).frame(width: max(3, geo.size.width * sysShare))
-                    if accShare > 0.005 {
-                        Capsule().fill(Color.purple).frame(width: max(3, geo.size.width * accShare))
-                    }
                     if batShare > 0.005 {
                         Capsule().fill(BatPalette.green(colorScheme)).frame(width: max(3, geo.size.width * batShare))
                     }
@@ -558,7 +494,7 @@ struct OverviewPage: View {
                     .padding(.vertical, 8)
             }
             ForEach(ports) { port in
-                PortChip(port: port, watts: model.chargerWatts, isCharging: model.isCharging, output: model.portOutput(for: port), accent: accent)
+                PortChip(port: port, watts: model.chargerWatts, isCharging: model.isCharging, accent: accent)
             }
         }
         .padding(14)
@@ -678,7 +614,6 @@ struct PortChip: View {
     var port: HardwarePort
     var watts: Double
     var isCharging: Bool
-    var output: PortPowerOut? = nil
     var accent: Color
     @Environment(\.colorScheme) private var colorScheme
 
@@ -718,14 +653,6 @@ struct PortChip: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(Capsule().fill(accent.opacity(0.16)))
-            } else if let output = output {
-                Text(String(format: "Cấp ra %.1f W", output.watts))
-                    .font(Font.system(size: 10.5, weight: .semibold).monospacedDigit())
-                    .foregroundColor(.purple)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.purple.opacity(0.14)))
-                    .help(String(format: "%.2f V • %.0f mA", output.volts, output.amps * 1000))
             } else if port.isConnected {
                 Text("Có thiết bị")
                     .font(.system(size: 10.5, weight: .medium))

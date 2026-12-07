@@ -1,11 +1,11 @@
 {
-  "version": "1.2.0",
-  "build": "2026.10.16",
-  "title": "BatFlow v1.2.0 • Push Sạc Đầy 100% & Điều Khiển Giới Hạn Sạc Đồng Bộ Apple",
-  "releaseNotes": "• Tính năng Push Sạc Đầy 100% ngay: Bỏ qua tạm thời ngưỡng giới hạn sạc (80%) hoặc tạm dừng sạc tối ưu của Apple để nạp đầy 100% ngay từ thanh Menu Bar Popover và Dashboard.\n• Điều khiển Giới hạn Sạc trực tiếp (80%, 85%, 90%, 95%, 100%): Tùy chọn mức giới hạn sạc mong muốn chỉ bằng 1 cú nhấp, tự động đồng bộ thời gian thực với Quản lý Pin gốc của macOS ở cấp firmware.\n• Thay thế hoàn toàn icon Pin của Apple: Tích hợp đầy đủ tính năng thông số pin, cảnh báo nhiệt độ, công suất nạp/xả thời gian thực, Energy Impact và phím tắt mở Trung tâm điều khiển để ẩn biểu tượng pin mặc định của Apple.\n• Đo công suất cấp cho thiết bị ngoài: Hiển thị số W từng cổng USB-C đang cấp cho SSD rời, điện thoại, hub... ngay trên Dashboard và sơ đồ cổng; mục \"Máy đang tiêu thụ\" giờ chỉ tính riêng tải của máy, còn ước tính thời gian dùng pin vẫn tính cả thiết bị ngoài.",
-  "downloadUrl": "https://github.com/tung68nt/BatFlow/releases/download/v1.2.0/BatFlow-v1.2.0.dmg",
-  "sha256": "6569ddd633b073c569533abc706d04b526fed6bf2c50f7a3727d1a44507d038c",
-  "publishedAt": "2026-10-16",
+  "version": "1.1.7",
+  "build": "2026.10.06",
+  "title": "BatFlow v1.1.7 • Thời Gian Chạy Từ Lúc Rút Sạc",
+  "releaseNotes": "• Mới: Đã chạy từ lúc rút sạc — tổng thời gian máy thức kể từ lần rút sạc gần nhất, không tính lúc ngủ; gập màn mà máy vẫn chạy thì vẫn tính. Hiện trong popover và dashboard, kèm giờ rút sạc và số phần trăm đã dùng\n• Icon thanh menu: nới khoảng cách giữa chữ số và dấu tạm dừng, cỡ chữ chung nhỏ hơn một chút để số 100 không sát hai mép",
+  "downloadUrl": "https://github.com/tung68nt/BatFlow/releases/download/v1.1.7/BatFlow-v1.1.7.dmg",
+  "sha256": "f6d46cec16ebc86adfcaf6ea88d3f9bc659b9ef430169033add4021d02079d73",
+  "publishedAt": "2026-10-06",
   "minOSVersion": "11.0",
-  "fileSize": "2.1 MB"
+  "fileSize": "2.0 MB"
 }
